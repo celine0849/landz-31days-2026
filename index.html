@@ -291,7 +291,6 @@ body{background:linear-gradient(180deg,#132d48 0%,#10243a 42%,#142d45 100%)}
     </div>
     <div class="letter-actions">
       <button class="btn btn-primary" id="enterChallenge">带着这份渴望，出发 →</button>
-      <button class="btn btn-secondary" id="goWriteFromLetter">写下我的收官约定</button>
     </div>
     <div class="letter-hint">READ THE LETTER · THEN MAKE YOUR MOVE</div>
   </div>
@@ -442,10 +441,6 @@ document.querySelectorAll('.modal-wrap').forEach(w => w.addEventListener('click'
 
 const openingLetter = $('openingLetter');
 $('enterChallenge').onclick = () => openingLetter?.classList.add('dismissed');
-$('goWriteFromLetter').onclick = () => {
-  openingLetter?.classList.add('dismissed');
-  setTimeout(() => $('writeBtn').click(), 420);
-};
 $('writeBtn').onclick = async () => {
   try {
     await ensureSession();
@@ -711,11 +706,10 @@ document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
    setTimeout(setState,500);
  });
  volume.addEventListener('input',()=>{target=Number(volume.value);if(started&&!audio.paused)fadeTo(target,180);});
- const beginIds=['enterChallenge','goWriteFromLetter','writeBtn','exploreBtn'];
+ const beginIds=['enterChallenge','writeBtn','exploreBtn'];
  beginIds.forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('click',()=>{if(!started)start();else setScene('main')},{capture:true})});
  const writeBtn=document.getElementById('writeBtn');
- const goWrite=document.getElementById('goWriteFromLetter');
- [writeBtn,goWrite].forEach(el=>{if(el)el.addEventListener('click',()=>setTimeout(()=>setScene('compose'),80))});
+ [writeBtn].forEach(el=>{if(el)el.addEventListener('click',()=>setTimeout(()=>setScene('compose'),80))});
  document.querySelectorAll('[data-close="composeWrap"]').forEach(el=>el.addEventListener('click',()=>setScene('main')));
  document.querySelectorAll('[data-close="detailWrap"]').forEach(el=>el.addEventListener('click',()=>setScene('main')));
  document.getElementById('letterForm')?.addEventListener('submit',()=>setScene('main'));
