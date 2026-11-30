@@ -777,7 +777,8 @@ document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
     document.getElementById('hrbpAdminCount').textContent=`共 ${adminRows.length} 条留言 · 当前显示 ${filtered.length} 条`;
     if(!filtered.length){rowsBox.innerHTML='<p class="hrbp-admin-muted">没有找到符合条件的留言。</p>';return;}
     rowsBox.innerHTML=filtered.map(r=>{
-      const audio=r.message_type==='audio' && r.audio_path ? `<audio controls preload="none" src="${escapeHtml(db.storage.from('voice-messages').getPublicUrl(r.audio_path).data.publicUrl)}"></audio>` : '';
+      const isAudio=r.message_type==='audio' && r.audio_path;
+      const audio=isAudio ? `<audio controls preload="none" src="${escapeHtml(db.storage.from('voice-messages').getPublicUrl(r.audio_path).data.publicUrl)}"></audio><button class="hrbp-admin-btn secondary" type="button" data-admin-download="${escapeHtml(r.id)}">下载语音</button>` : '';
       const message=r.message_type==='audio'?'语音留言':(r.message||'（没有文字内容）');
       return `<article class="hrbp-admin-row"><div class="hrbp-admin-rowtop"><div><div class="hrbp-admin-name">${escapeHtml(r.name||'未填写姓名')}</div><div class="hrbp-admin-meta">${escapeHtml(r.store||'未填写店面')} · ${escapeHtml(new Date(r.created_at).toLocaleString('zh-CN'))}</div></div><button class="hrbp-admin-btn danger" type="button" data-admin-delete="${escapeHtml(r.id)}">删除留言</button></div><div class="hrbp-admin-message">${escapeHtml(message)}</div>${audio}</article>`;
     }).join('');
@@ -800,7 +801,38 @@ document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
   document.getElementById('hrbpAdminSearch').addEventListener('input',renderRows);
   document.getElementById('hrbpAdminRefresh').addEventListener('click',loadAdminRows);
   document.getElementById('hrbpAdminLogout').addEventListener('click',()=>{sessionStorage.removeItem(tokenKey);adminRows=[];dashboard.hidden=true;loginBox.hidden=false;document.getElementById('hrbpAdminPassword').value='';document.getElementById('hrbpAdminLoginHint').textContent='已安全退出管理员账号。';});
-  rowsBox.addEventListener('click',async e=>{const btn=e.target.closest('[data-admin-delete]');if(!btn)return;const id=btn.getAttribute('data-admin-delete');if(!confirm('确定删除这条留言吗？删除后无法恢复。'))return;btn.disabled=true;try{await api('delete',{id});adminRows=adminRows.filter(r=>String(r.id)!==String(id));renderRows();}catch(err){alert(err.message||'删除失败');btn.disabled=false;}});
+  rowsBox.addEventListener('click',async e=>{
+    const downloadBtn=e.target.closest('[data-admin-download]');
+    if(downloadBtn){
+      const id=downloadBtn.getAttribute('data-admin-download');
+      downloadBtn.disabled=true;
+      const oldText=downloadBtn.textContent;
+      downloadBtn.textContent='正在准备…';
+      try{
+        const result=await api('download',{id});
+        const link=document.createElement('a');
+        link.href=result.signedUrl;
+        link.download=result.filename||'voice-message';
+        link.rel='noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }catch(err){
+        alert(err.message||'语音下载失败');
+      }finally{
+        downloadBtn.disabled=false;
+        downloadBtn.textContent=oldText;
+      }
+      return;
+    }
+    const btn=e.target.closest('[data-admin-delete]');
+    if(!btn)return;
+    const id=btn.getAttribute('data-admin-delete');
+    if(!confirm('确定删除这条留言吗？删除后无法恢复。'))return;
+    btn.disabled=true;
+    try{await api('delete',{id});adminRows=adminRows.filter(r=>String(r.id)!==String(id));renderRows();}
+    catch(err){alert(err.message||'删除失败');btn.disabled=false;}
+  });
 })();
 </script>
 
